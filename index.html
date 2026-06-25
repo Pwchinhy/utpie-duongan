@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duong An & Utpie: Home Builders</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f0fdfa; /* Tailwind teal-50 */
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            user-select: none;
+        }
+
+        h1 {
+            font-family: 'Fredoka One', cursive;
+            color: #0f766e; /* Tailwind teal-700 */
+            text-shadow: 2px 2px 0px #ccfbf1;
+            margin-bottom: 0.5rem;
+            z-index: 10;
+        }
+
+        #game-container {
+            position: relative;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            border-radius: 1rem;
+            overflow: hidden;
+            border: 4px solid #14b8a6; /* Tailwind teal-500 */
+            background-color: #ecfccb; /* Light grass green */
+            width: 100%;
+            max-width: 800px;
+            aspect-ratio: 8 / 5;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #d9f99d 0%, #bef264 100%);
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 1rem;
+            box-sizing: border-box;
+        }
+
+        .score-board {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 0.5rem 1rem;
+            border-radius: 999px;
+            font-weight: bold;
+            color: #374151;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 2px solid #e5e7eb;
+            pointer-events: auto;
+        }
+
+        .controls-hint {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-top: auto;
+        }
+
+        .player-hint {
+            background: rgba(255, 255, 255, 0.85);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            color: #4b5563;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid #d1d5db;
+            backdrop-filter: blur(4px);
+        }
+
+        .key-btn {
+            display: inline-block;
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            border-bottom: 2px solid #9ca3af;
+            border-radius: 4px;
+            padding: 0.1rem 0.4rem;
+            font-family: monospace;
+            font-weight: bold;
+            margin: 0 0.1rem;
+        }
+        
+        #victory-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            backdrop-filter: blur(5px);
+            z-index: 20;
+        }
+
+        #victory-screen h2 {
+            font-family: 'Fredoka One', cursive;
+            color: #f59e0b;
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 0px #fef3c7;
+            text-align: center;
+        }
+
+        .btn-restart {
+            background-color: #10b981;
+            color: white;
+            font-weight: bold;
+            padding: 0.75rem 1.5rem;
+            border-radius: 999px;
+            border: none;
+            cursor: pointer;
+            font-size: 1.25rem;
+            box-shadow: 0 4px 6px rgba(16, 185, 129, 0.3);
+            transition: all 0.2s ease;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        .btn-restart:hover {
+            background-color: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(16, 185, 129, 0.4);
+        }
+
+        .t-btn {
+            color: white;
+            font-weight: bold;
+            font-size: 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            border: 2px solid rgba(255,255,255,0.5);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1 class="text-4xl md:text-5xl text-center mt-2">Duong An & Utpie: Home Builders</h1>
+    <p class="text-teal-800 mb-2 text-center px-4 max-w-2xl font-semibold text-sm md:text-base">
+        Work together to build your dream home! <br class="md:hidden"> Duong An carries the bricks, Utpie brings the tools. Meet at the foundation!
+    </p>
+
+    <div id="game-container">
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+        
+        <div id="ui-layer">
+            <div class="flex justify-center w-full">
+                <div class="score-board">
+                    <svg class="w-6 h-6 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path>
+                    </svg>
+                    <span class="text-xl">House Progress: <span id="score">0</span> / 10</span>
+                </div>
+            </div>
+
+            <div class="controls-hint">
+                <div class="player-hint border-l-4 border-blue-500 hidden md:block">
+                    <strong>Duong An (Husband)</strong><br>
+                    Move: <span class="key-btn">W</span><span class="key-btn">A</span><span class="key-btn">S</span><span class="key-btn">D</span><br>
+                    Role: Carry <span class="text-red-600 font-bold">Bricks</span> 🧱
+                </div>
+                <div class="player-hint border-r-4 border-pink-500 text-right hidden md:block">
+                    <strong>Utpie (Wife)</strong><br>
+                    Move: <span class="key-btn">↑</span><span class="key-btn">←</span><span class="key-btn">↓</span><span class="key-btn">→</span><br>
+                    Role: Bring <span class="text-gray-600 font-bold">Tools</span> 🔨
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Touch Controls -->
+        <div id="mobile-controls" class="absolute bottom-4 w-full flex justify-between px-4 md:hidden z-30 pointer-events-none">
+            <!-- Left D-Pad (Duong An) -->
+            <div class="pointer-events-auto flex flex-col items-center opacity-80">
+                <button class="t-btn bg-blue-500 rounded-full w-12 h-12 mb-1" data-key="w">↑</button>
+                <div class="flex gap-8">
+                    <button class="t-btn bg-blue-500 rounded-full w-12 h-12" data-key="a">←</button>
+                    <button class="t-btn bg-blue-500 rounded-full w-12 h-12" data-key="d">→</button>
+                </div>
+                <button class="t-btn bg-blue-500 rounded-full w-12 h-12 mt-1" data-key="s">↓</button>
+            </div>
+            <!-- Right D-Pad (Utpie) -->
+            <div class="pointer-events-auto flex flex-col items-center opacity-80">
+                <button class="t-btn bg-pink-500 rounded-full w-12 h-12 mb-1" data-key="ArrowUp">↑</button>
+                <div class="flex gap-8">
+                    <button class="t-btn bg-pink-500 rounded-full w-12 h-12" data-key="ArrowLeft">←</button>
+                    <button class="t-btn bg-pink-500 rounded-full w-12 h-12" data-key="ArrowRight">→</button>
+                </div>
+                <button class="t-btn bg-pink-500 rounded-full w-12 h-12 mt-1" data-key="ArrowDown">↓</button>
+            </div>
+        </div>
+
+        <div id="victory-screen">
+            <h2>Our Home is Built!</h2>
+            <p class="text-xl mb-6 text-gray-700">Great teamwork, Duong An & Utpie!</p>
+            <button class="btn-restart" onclick="resetGame()">Build Another House</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const victoryScreen = document.getElementById('victory-screen');
+
+        // Game State
+        let score = 0;
+        const targetScore = 10;
+        let isGameOver = false;
+        
+        // Input state
+        const keys = {
+            w: false, a: false, s: false, d: false, // Duong An
+            ArrowUp: false, ArrowLeft: false, ArrowDown: false, ArrowRight: false // Utpie
+        };
+
+        // --- Game Objects ---
+
+        // Foundation Area (where they build)
+        const foundation = {
+            x: 300, y: 150, width: 200, height: 180,
+            hasBrickReady: false,
+            hasToolReady: false
+        };
+
+        // Brick Pile (Source for Duong An)
+        const brickPile = { x: 50, y: 350, radius: 40 };
+
+        // Tool Bench (Source for Utpie)
+        const toolBench = { x: 700, y: 100, radius: 40 };
+
+        class Player {
+            constructor(x, y, color, isHusband) {
+                this.x = x;
+                this.y = y;
+                this.radius = 20;
+                this.color = color;
+                this.speed = 4;
+                this.isHusband = isHusband; // true = Duong An, false = Utpie
+                this.carrying = false; // Is carrying their specific item
+                this.name = isHusband ? "Duong An" : "Utpie";
+            }
+
+            draw() {
+                // Shadow
+                ctx.fillStyle = 'rgba(0,0,0,0.2)';
+                ctx.beginPath();
+                ctx.ellipse(this.x, this.y + this.radius, this.radius, this.radius/2, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Body
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Eyes
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(this.x - 6, this.y - 4, 5, 0, Math.PI * 2);
+                ctx.arc(this.x + 6, this.y - 4, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'black';
+                ctx.beginPath();
+                ctx.arc(this.x - 6, this.y - 4, 2, 0, Math.PI * 2);
+                ctx.arc(this.x + 6, this.y - 4, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Name tag
+                ctx.fillStyle = '#374151';
+                ctx.font = '12px Nunito';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.name, this.x, this.y - this.radius - 5);
+
+                // Draw Carried Item
+                if (this.carrying) {
+                    if (this.isHusband) {
+                        drawBrick(this.x, this.y - 25);
+                    } else {
+                        drawTool(this.x, this.y - 25);
+                    }
+                }
+            }
+
+            update() {
+                if (isGameOver) return;
+
+                // Movement Logic
+                let dx = 0; let dy = 0;
+
+                if (this.isHusband) {
+                    if (keys.a) dx = -this.speed;
+                    if (keys.d) dx = this.speed;
+                    if (keys.w) dy = -this.speed;
+                    if (keys.s) dy = this.speed;
+                } else {
+                    if (keys.ArrowLeft) dx = -this.speed;
+                    if (keys.ArrowRight) dx = this.speed;
+                    if (keys.ArrowUp) dy = -this.speed;
+                    if (keys.ArrowDown) dy = this.speed;
+                }
+
+                // Apply movement with boundaries
+                this.x += dx;
+                this.y += dy;
+
+                this.x = Math.max(this.radius, Math.min(canvas.width - this.radius, this.x));
+                this.y = Math.max(this.radius, Math.min(canvas.height - this.radius, this.y));
+
+                // Interactions
+                this.handleInteractions();
+            }
+
+            handleInteractions() {
+                // 1. Pick up items from sources
+                if (!this.carrying) {
+                    if (this.isHusband) {
+                        // Check distance to brick pile
+                        const dist = Math.hypot(this.x - brickPile.x, this.y - brickPile.y);
+                        if (dist < this.radius + brickPile.radius) {
+                            this.carrying = true;
+                            createParticles(brickPile.x, brickPile.y, '#b91c1c');
+                        }
+                    } else {
+                        // Check distance to tool bench
+                        const dist = Math.hypot(this.x - toolBench.x, this.y - toolBench.y);
+                        if (dist < this.radius + toolBench.radius) {
+                            this.carrying = true;
+                            createParticles(toolBench.x, toolBench.y, '#4b5563');
+                        }
+                    }
+                }
+
+                // 2. Drop off at Foundation
+                if (this.carrying) {
+                    // Check if player is inside foundation area
+                    if (this.x > foundation.x && this.x < foundation.x + foundation.width &&
+                        this.y > foundation.y && this.y < foundation.y + foundation.height) {
+                        
+                        if (this.isHusband && !foundation.hasBrickReady) {
+                            foundation.hasBrickReady = true;
+                            this.carrying = false;
+                            checkBuildProgress();
+                        } else if (!this.isHusband && !foundation.hasToolReady) {
+                            foundation.hasToolReady = true;
+                            this.carrying = false;
+                            checkBuildProgress();
+                        }
+                    }
+                }
+            }
+        }
+
+        const duongAn = new Player(150, 250, '#3b82f6', true); // Blue
+        const utpie = new Player(650, 250, '#ec4899', false); // Pink
+
+        // Simple Particle System for visual feedback
+        let particles = [];
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 8; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    life: 1.0,
+                    color: color
+                });
+            }
+        }
+
+        function drawAndUpdateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.05;
+
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1.0;
+
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function checkBuildProgress() {
+            // When both a brick and a tool are deposited, build a section!
+            if (foundation.hasBrickReady && foundation.hasToolReady) {
+                score++;
+                scoreElement.innerText = score;
+                
+                // Reset foundation readiness
+                foundation.hasBrickReady = false;
+                foundation.hasToolReady = false;
+
+                // Visual celebration at the house
+                createParticles(foundation.x + foundation.width/2, foundation.y + foundation.height/2, '#f59e0b');
+                createParticles(foundation.x + foundation.width/2, foundation.y + foundation.height/2, '#10b981');
+
+                if (score >= targetScore) {
+                    triggerVictory();
+                }
+            }
+        }
+
+        function triggerVictory() {
+            isGameOver = true;
+            victoryScreen.style.display = 'flex';
+        }
+
+        function resetGame() {
+            score = 0;
+            scoreElement.innerText = score;
+            isGameOver = false;
+            victoryScreen.style.display = 'none';
+            
+            foundation.hasBrickReady = false;
+            foundation.hasToolReady = false;
+            
+            duongAn.x = 150; duongAn.y = 250; duongAn.carrying = false;
+            utpie.x = 650; utpie.y = 250; utpie.carrying = false;
+            
+            particles = [];
+        }
+
+        function drawBrick(x, y) {
+            ctx.fillStyle = '#b91c1c'; // Red brick
+            ctx.fillRect(x - 12, y - 8, 24, 16);
+            ctx.strokeStyle = '#7f1d1d';
+            ctx.strokeRect(x - 12, y - 8, 24, 16);
+            // Brick texture lines
+            ctx.beginPath();
+            ctx.moveTo(x - 12, y); ctx.lineTo(x + 12, y);
+            ctx.moveTo(x, y - 8); ctx.lineTo(x, y);
+            ctx.stroke();
+        }
+
+        function drawTool(x, y) {
+            // Draw a simple hammer
+            ctx.fillStyle = '#8b5cf6'; // Purple handle
+            ctx.fillRect(x - 2, y - 10, 4, 20);
+            ctx.fillStyle = '#9ca3af'; // Gray head
+            ctx.fillRect(x - 8, y - 12, 16, 8);
+        }
+
+        function drawEnvironment() {
+            // Draw Brick Pile
+            ctx.fillStyle = 'rgba(153, 27, 27, 0.2)'; // ground marking
+            ctx.beginPath(); ctx.arc(brickPile.x, brickPile.y, brickPile.radius, 0, Math.PI*2); ctx.fill();
+            drawBrick(brickPile.x - 10, brickPile.y - 10);
+            drawBrick(brickPile.x + 10, brickPile.y - 5);
+            drawBrick(brickPile.x, brickPile.y + 10);
+            ctx.fillStyle = '#7f1d1d';
+            ctx.font = 'bold 14px Nunito';
+            ctx.textAlign = 'center';
+            ctx.fillText("Bricks", brickPile.x, brickPile.y - 30);
+
+            // Draw Tool Bench
+            ctx.fillStyle = 'rgba(75, 85, 99, 0.2)'; // ground marking
+            ctx.beginPath(); ctx.arc(toolBench.x, toolBench.y, toolBench.radius, 0, Math.PI*2); ctx.fill();
+            drawTool(toolBench.x, toolBench.y);
+            ctx.fillStyle = '#374151';
+            ctx.fillText("Tools", toolBench.x, toolBench.y - 30);
+
+            // Draw Foundation Area
+            ctx.fillStyle = '#e5e7eb'; // Concrete base
+            ctx.fillRect(foundation.x, foundation.y, foundation.width, foundation.height);
+            ctx.strokeStyle = '#d1d5db';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(foundation.x, foundation.y, foundation.width, foundation.height);
+            
+            // Grid lines on foundation
+            ctx.strokeStyle = '#f3f4f6';
+            ctx.lineWidth = 2;
+            for(let i=1; i<4; i++) {
+                ctx.beginPath(); ctx.moveTo(foundation.x + (foundation.width/4)*i, foundation.y); ctx.lineTo(foundation.x + (foundation.width/4)*i, foundation.y + foundation.height); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(foundation.x, foundation.y + (foundation.height/4)*i); ctx.lineTo(foundation.x + foundation.width, foundation.y + (foundation.height/4)*i); ctx.stroke();
+            }
+
+            ctx.fillStyle = '#6b7280';
+            ctx.fillText("Construction Site", foundation.x + foundation.width/2, foundation.y - 10);
+
+            // Draw deposited items waiting
+            if (foundation.hasBrickReady) {
+                drawBrick(foundation.x + 50, foundation.y + foundation.height - 30);
+                ctx.fillStyle = '#b91c1c';
+                ctx.fillText("Waiting for tool...", foundation.x + 50, foundation.y + foundation.height - 50);
+            }
+            if (foundation.hasToolReady) {
+                drawTool(foundation.x + foundation.width - 50, foundation.y + foundation.height - 30);
+                ctx.fillStyle = '#4b5563';
+                ctx.fillText("Waiting for brick...", foundation.x + foundation.width - 50, foundation.y + foundation.height - 50);
+            }
+
+            // Draw the growing house based on score
+            if (score > 0) {
+                const maxHouseHeight = foundation.height - 40;
+                const currentHeight = (score / targetScore) * maxHouseHeight;
+                
+                // Walls
+                ctx.fillStyle = '#fbbf24'; // Yellowish wood/brick color
+                ctx.fillRect(foundation.x + 20, foundation.y + foundation.height - 20 - currentHeight, foundation.width - 40, currentHeight);
+                ctx.strokeStyle = '#d97706';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(foundation.x + 20, foundation.y + foundation.height - 20 - currentHeight, foundation.width - 40, currentHeight);
+
+                // Door (if tall enough)
+                if (score > 3) {
+                    ctx.fillStyle = '#78350f';
+                    ctx.fillRect(foundation.x + foundation.width/2 - 20, foundation.y + foundation.height - 20 - Math.min(currentHeight, 60), 40, Math.min(currentHeight, 60));
+                }
+
+                // Roof (if finished)
+                if (score === targetScore) {
+                    ctx.fillStyle = '#ef4444'; // Red roof
+                    ctx.beginPath();
+                    ctx.moveTo(foundation.x + 10, foundation.y + foundation.height - 20 - maxHouseHeight); // Left eaves
+                    ctx.lineTo(foundation.x + foundation.width/2, foundation.y - 30); // Peak
+                    ctx.lineTo(foundation.x + foundation.width - 10, foundation.y + foundation.height - 20 - maxHouseHeight); // Right eaves
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.strokeStyle = '#b91c1c';
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function gameLoop() {
+            // Clear Canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Environment
+            drawEnvironment();
+
+            // Update & Draw Players
+            duongAn.update();
+            utpie.update();
+            
+            // Draw Utpie first, then Duong An (so husband appears "on top" if they overlap, arbitrary choice)
+            utpie.draw();
+            duongAn.draw();
+
+            // Draw Effects
+            drawAndUpdateParticles();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Event Listeners for Keyboard Input
+        window.addEventListener('keydown', (e) => {
+            if (keys.hasOwnProperty(e.key)) {
+                keys[e.key] = true;
+            }
+            // Support WASD uppercase as well
+            const lowerKey = e.key.toLowerCase();
+            if (keys.hasOwnProperty(lowerKey)) {
+                keys[lowerKey] = true;
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (keys.hasOwnProperty(e.key)) {
+                keys[e.key] = false;
+            }
+            const lowerKey = e.key.toLowerCase();
+            if (keys.hasOwnProperty(lowerKey)) {
+                keys[lowerKey] = false;
+            }
+        });
+
+        // Touch Control Listeners
+        const touchButtons = document.querySelectorAll('.t-btn');
+        touchButtons.forEach(btn => {
+            const triggerKey = (e, isPressed) => {
+                e.preventDefault(); // Prevent default mobile behavior like scrolling
+                const key = btn.getAttribute('data-key');
+                if (keys.hasOwnProperty(key)) {
+                    keys[key] = isPressed;
+                }
+            };
+            btn.addEventListener('touchstart', (e) => triggerKey(e, true), { passive: false });
+            btn.addEventListener('touchend', (e) => triggerKey(e, false), { passive: false });
+            btn.addEventListener('touchcancel', (e) => triggerKey(e, false), { passive: false });
+        });
+
+        // Start the game
+        window.onload = () => {
+            gameLoop();
+        };
+
+    </script>
+</body>
+</html>
